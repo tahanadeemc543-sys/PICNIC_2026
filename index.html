@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Black Queen Express - 70 Seats</title>
+    <style>
+        :root {
+            --primary: #111111;
+            --panel-bg: #1a1a1a;
+            --gold: #dfb76c;
+            --seat-empty: #2ecc71;
+            --seat-selected: #3498db;
+            --seat-booked: #e74c3c;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d0d0d;
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            color: var(--gold);
+            font-size: 2.3rem;
+            margin: 0 0 5px 0;
+            text-shadow: 0 0 10px rgba(223, 183, 108, 0.2);
+        }
+
+        .header p {
+            color: var(--text-muted);
+            margin: 0;
+            font-size: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .route-badge {
+            display: inline-block;
+            background: #222;
+            border: 1px solid var(--gold);
+            padding: 6px 15px;
+            border-radius: 20px;
+            margin-top: 10px;
+            color: var(--gold);
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* Bus Frame with scroll bar for 70 seats */
+        .bus-frame {
+            background: var(--panel-bg);
+            border: 3px solid var(--gold);
+            border-radius: 24px;
+            padding: 25px;
+            width: 330px;
+            max-height: 550px;
+            overflow-y: auto;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+        }
+
+        /* Custom Scrollbar for Bus Layout */
+        .bus-frame::-webkit-scrollbar {
+            width: 8px;
+        }
+        .bus-frame::-webkit-scrollbar-thumb {
+            background: var(--gold);
+            border-radius: 10px;
+        }
+
+        .driver-cabin {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 20px;
+            border-bottom: 2px dashed #333;
+            padding-bottom: 12px;
+            position: sticky;
+            top: 0;
+            background: var(--panel-bg);
+            z-index: 10;
+        }
+
+        .steering-wheel {
+            width: 35px;
+            height: 35px;
+            border: 4px dashed #666;
+            border-radius: 50%;
+        }
+
+        .seats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            row-gap: 18px;
+        }
+
+        .seats-grid div:nth-child(4n-2) {
+            margin-right: 25px;
+        }
+
+        .seat {
+            background-color: var(--seat-empty);
+            height: 42px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8rem;
+            color: #000;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .seat:hover:not(.booked) {
+            transform: scale(1.08);
+            box-shadow: 0 0 8px rgba(46, 204, 113, 0.5);
+        }
+
+        .seat.selected {
+            background-color: var(--seat-selected);
+            color: #fff;
+            box-shadow: 0 0 8px rgba(52, 152, 219, 0.6);
+        }
+
+        .seat.booked {
+            background-color: var(--seat-booked);
+            color: #fff;
+            cursor: not-allowed;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 25px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid #222;
+            padding-top: 15px;
+            position: sticky;
+            bottom: 0;
+            background: var(--panel-bg);
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-color { width: 14px; height: 14px; border-radius: 4px; }
+
+        .control-panel {
+            background: var(--panel-bg);
+            border-radius: 20px;
+            padding: 25px;
+            flex: 1;
+            min-width: 300px;
+            max-width: 420px;
+            height: fit-content;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+            border-top: 4px solid var(--gold);
+        }
+
+        .control-panel h2 {
+            margin: 0 0 20px 0;
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--gold);
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            background: #252525;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            background: var(--gold);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            background: #cfa353;
+        }
+
+        .db-panel {
+            background: var(--panel-bg);
+            border-radius: 20px;
+            padding: 25px;
+            width: 100%;
+            max-width: 790px;
+            margin-top: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+            box-sizing: border-box;
+        }
+
+        .db-panel h3 {
+            margin: 0 0 15px 0;
+            color: var(--gold);
+            font-size: 1.3rem;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .db-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .db-table th, .db-table td {
+            padding: 12px;
+            border-bottom: 1px solid #252525;
+        }
+
+        .db-table th {
+            color: var(--gold);
+            font-size: 0.9rem;
+        }
+
+        .no-data {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        .alert-success {
+            background: #1e3d2f;
+            border-left: 5px solid var(--seat-empty);
+            color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            font-size: 0.95rem;
+        }
+        
+        .btn-clear {
+            background: #c0392b;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            float: right;
+        }
+        .btn-clear:hover { background: #962d22; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>👑 BLACK QUEEN EXPRESS 👑</h1>
+        <p>Real-Time Seat Booking System (70 Seats Mega Bus)</p>
+        <div class="route-badge">📍 Route: Landhi se Gadap</div>
+    </div>
+
+    <div class="main-layout">
+        <div class="bus-frame">
+            <div class="driver-cabin">
+                <div class="steering-wheel" title="Driver Seat"></div>
+            </div>
+            
+            <div class="seats-grid" id="busGrid">
+                </div>
+
+            <div class="legend">
+                <div class="legend-item"><div class="legend-color" style="background: var(--seat-empty)"></div> Khali</div>
+                <div class="legend-item"><div class="legend-color" style="background: var(--seat-selected)"></div> Selected</div>
+                <div class="legend-item"><div class="legend-color" style="background: var(--seat-booked)"></div> Booked</div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <h2>🎟️ Book Seat</h2>
+            <div id="alertBox" class="alert-success"></div>
+            
+            <div class="form-group">
+                <label for="pName">Passenger Ka Naam:</label>
+                <input type="text" id="pName" placeholder="Apna poora naam likhein...">
+            </div>
+            <div class="form-group">
+                <label>Selected Seat No:</label>
+                <input type="text" id="pSeat" readonly placeholder="Bus map se seat select karein" style="color: var(--gold); font-weight: bold;">
+            </div>
+            <button class="btn-submit" onclick="handleBooking()">Confirm Booking & Save</button>
+        </div>
+    </div>
+
+    <div class="db-panel">
+        <button class="btn-clear" onclick="clearAllData()">Reset Database</button>
+        <h3>💾 Local Storage Database (Saved Bookings)</h3>
+        <table class="db-table">
+            <thead>
+                <tr>
+                    <th>Passenger Name</th>
+                    <th>Seat Number</th>
+                    <th>Route</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="dbRows">
+                </tbody>
+        </table>
+        <div id="emptyMsg" class="no-data">Abhi tak koi data store nahi hua.</div>
+    </div>
+
+    <script>
+        const totalSeatsNeeded = 70;
+        const cols = ['A', 'B', 'C', 'D'];
+        let activeSeat = null;
+        
+        let bookingDatabase = JSON.parse(localStorage.getItem('blackQueenBookings70')) || [];
+
+        const busGrid = document.getElementById('busGrid');
+        const pSeatInput = document.getElementById('pSeat');
+        const dbRows = document.getElementById('dbRows');
+        const emptyMsg = document.getElementById('emptyMsg');
+        const alertBox = document.getElementById('alertBox');
+
+        function initSystem() {
+            busGrid.innerHTML = '';
+            let seatCount = 0;
+            let rowNumber = 1;
+
+            // Jab tak 70 seats poori nahi hotin loop chalega
+            while (seatCount < totalSeatsNeeded) {
+                for (let i = 0; i < cols.length; i++) {
+                    if (seatCount >= totalSeatsNeeded) break;
+                    
+                    const id = rowNumber + cols[i];
+                    const seatDiv = document.createElement('div');
+                    seatDiv.classList.add('seat');
+                    seatDiv.innerText = id;
+                    seatDiv.id = id;
+
+                    const isAlreadyBooked = bookingDatabase.some(b => b.seat === id);
+                    if(isAlreadyBooked) {
+                        seatDiv.classList.add('booked');
+                        seatDiv.innerText = 'X';
+                    } else {
+                        seatDiv.addEventListener('click', () => toggleSeatSelection(id));
+                    }
+
+                    busGrid.appendChild(seatDiv);
+                    seatCount++;
+                }
+                rowNumber++;
+            }
+            updateDatabaseTable();
+        }
+
+        function toggleSeatSelection(id) {
+            if(activeSeat) {
+                const old = document.getElementById(activeSeat);
+                if(old) old.classList.remove('selected');
+            }
+
+            if(activeSeat === id) {
+                activeSeat = null;
+                pSeatInput.value = '';
+                return;
+            }
+
+            activeSeat = id;
+            document.getElementById(id).classList.add('selected');
+            pSeatInput.value = `Seat ${id}`;
+        }
+
+        function handleBooking() {
+            const name = document.getElementById('pName').value.trim();
+            if(!name) {
+                alert('❌ Please apna naam enter karein!');
+                return;
+            }
+            if(!activeSeat) {
+                alert('❌ Please bus layout se koi ek seat select karein!');
+                return;
+            }
+
+            const newBooking = {
+                name: name,
+                seat: activeSeat,
+                route: 'Landhi to Gadap',
+                status: 'CONFIRMED'
+            };
+
+            bookingDatabase.push(newBooking);
+            localStorage.setItem('blackQueenBookings70', JSON.stringify(bookingDatabase));
+
+            const seatEl = document.getElementById(activeSeat);
+            seatEl.className = 'seat booked';
+            seatEl.innerText = 'X';
+
+            alertBox.innerText = `🎉 Success! Seat ${activeSeat} book ho gayi hai aur database mein save ho chuki hai.`;
+            alertBox.style.display = 'block';
+
+            document.getElementById('pName').value = '';
+            pSeatInput.value = '';
+            activeSeat = null;
+
+            updateDatabaseTable();
+        }
+
+        function updateDatabaseTable() {
+            dbRows.innerHTML = '';
+            if(bookingDatabase.length === 0) {
+                emptyMsg.style.display = 'block';
+            } else {
+                emptyMsg.style.display = 'none';
+                bookingDatabase.forEach(b => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${b.name}</strong></td>
+                        <td style="color:#dfb76c; font-weight:bold;">${b.seat}</td>
+                        <td>${b.route}</td>
+                        <td><span style="color:#2ecc71; font-weight:bold;">● ${b.status}</span></td>
+                    `;
+                    dbRows.appendChild(tr);
+                });
+            }
+        }
+
+        function clearAllData() {
+            if(confirm("Kya aap saari booked seats khali karna chahte hain aur database delete karna chahte hain?")) {
+                localStorage.removeItem('blackQueenBookings70');
+                bookingDatabase = [];
+                alertBox.style.display = 'none';
+                initSystem();
+            }
+        }
+
+        initSystem();
+    </script>
+</body>
+</html>
